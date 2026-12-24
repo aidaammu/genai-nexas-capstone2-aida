@@ -64,6 +64,8 @@ genai-nexas-capstone2-aida/
 ├── .env.example
 ├── .gitignore
 ├── requirements.txt
+|--readme.md
+
 
 ```
 
