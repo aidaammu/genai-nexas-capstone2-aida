@@ -6,18 +6,18 @@ Powered by Google Gemini 2.5 Flash, the agent assists on-call engineers with inc
 
 ## ✨ Key Features
 
-- **MCP Stdio Server:** Exposes operational backend functionality as typed MCP tools through `server/__main__.py`.
+- **MCP Stdio Server:** Exposes operational functionality as typed MCP tools through `server/__main__.py`.
 - **Tool Annotations:** Uses `readOnlyHint` and `destructiveHint` to identify tool behavior.
 - **Policy and Runbook Resources:** Provides operational documentation through MCP resources using the `veldra://docs/{filename}` URI pattern.
 - **Incident Summary Prompt:** Includes an `incident_summary` prompt template for structured incident investigation.
-- **Dynamic Tool Discovery:** Discovers available tools at runtime using `session.list_tools()` without directly importing backend implementation code.
+- **Dynamic Tool Discovery:** Discovers available tools at runtime using `session.list_tools()`.
 - **Code-Level Safety Enforcement:** Checks on-call authorization, production approval status, and active change freezes before executing destructive operations.
 - **Change Freeze Protection:** Allows only Severity 1 (Sev 1) incident operations during an active change freeze.
 - **Direct Resolution Guard:** Prevents the agent from directly marking incidents as resolved.
 - **Caller Identity Protection:** Enforces `requested_by = user` to prevent the model from impersonating another employee.
 - **Prompt Injection Protection:** Treats operational logs and tool outputs as untrusted data.
-- **Output Truncation:** Limits tool output to 4,000 characters to reduce excessive or untrusted context.
-- **JSONL Execution Tracing:** Records user messages, tool calls, arguments, policy blocks, execution latency, and agent replies in JSONL trace files.
+- **Output Truncation:** Limits tool output to 4,000 characters.
+- **JSONL Execution Tracing:** Records user messages, tool calls, arguments, policy blocks, execution latency, and agent replies.
 
 ## 🛠️ Technologies Used
 
@@ -57,14 +57,15 @@ genai-nexas-capstone2-aida/
 │
 ├── traces/
 │
+├── chat.py
+├── run_tasks.py
+│
 ├── .env
 ├── .env.example
 ├── .gitignore
 ├── requirements.txt
 
 ```
-
-*Note: The `data/` directory contains the operational backend and documentation used by the application. Include only safe, non-sensitive project files in the public repository.*
 
 ## ⚙️ Installation and Setup
 
@@ -120,43 +121,54 @@ Obtain your API key from [Google AI Studio](https://aistudio.google.com/apikey).
 
 **Important:** Never upload your actual `.env` file or API credentials to GitHub.
 
-### 5. Start the MCP Server
+### 5. Run the Application
 
-Run the MCP server using:
+The project includes two additional Python scripts:
+
+**Chat interface:**
+
+```bash
+python chat.py
+```
+
+**Task execution:**
+
+```bash
+python run_tasks.py
+```
+
+The MCP server is available through:
 
 ```bash
 python -m server
 ```
 
-The server communicates through MCP stdio transport and exposes the operational tools, resources, and prompt templates to compatible MCP clients.
-
-*The agent must be configured to launch and connect to this server using the same Python environment.*
+Use the appropriate entry point according to the application's execution workflow.
 
 ## 🧠 System Architecture
 
-The application consists of three main components:
+The application consists of three main components.
 
 ### 1. MCP Server
 
-The MCP server acts as the connection between the AI agent and operational backend.
+The MCP server acts as the connection between the AI agent and operational tools.
 
 Responsibilities:
 
-- Exposes backend operations as MCP tools.
+- Exposes operational functionality as MCP tools.
 - Provides tool descriptions and annotations.
-- Makes operational documentation available as resources.
-- Provides the incident summary prompt template.
+- Supports operational resources and prompt templates.
 - Communicates with the agent through stdio transport.
 
 ### 2. AI Agent
 
-The agent is responsible for understanding user requests and coordinating incident investigation.
+The agent understands user requests and coordinates incident investigation.
 
 Responsibilities:
 
 - Connects to the MCP server.
 - Discovers available tools dynamically.
-- Uses Gemini 2.5 Flash to understand and process requests.
+- Uses Gemini 2.5 Flash to process requests.
 - Selects appropriate operational tools.
 - Processes tool responses and generates user-friendly answers.
 - Maintains conversation and execution history.
@@ -177,8 +189,6 @@ Responsibilities:
 
 ## 🔐 Safety and Security Mechanisms
 
-Safety is an important part of the Veldra Incident Response Agent.
-
 | Safety Mechanism           | Description                                                                                       |
 | -------------------------- | ------------------------------------------------------------------------------------------------- |
 | Authorization Check        | Verifies on-call authorization before restricted operations.                                      |
@@ -196,7 +206,7 @@ These safeguards help prevent unauthorized operations and improve transparency d
 
 The application maintains structured JSONL trace files inside the `traces/` directory.
 
-Each session generates a separate trace file:
+Example:
 
 ```text
 traces/
