@@ -18,8 +18,6 @@ from typing import Any, Callable, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from data import backend
-
 # Load Veldra's internal backend from data/ without modifying it.
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = REPO_ROOT / "data"
@@ -27,6 +25,8 @@ DOCS_DIR = DATA_DIR / "docs"
 
 if str(DATA_DIR) not in sys.path:
     sys.path.insert(0, str(DATA_DIR))
+
+import backend  # noqa: E402
 
 
 

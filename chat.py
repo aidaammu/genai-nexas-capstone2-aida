@@ -1,11 +1,21 @@
+"""Interactive terminal chat with the Veldra Incident Response Agent.
+
+Usage:
+    python chat.py --user E1071
+"""
+
+from __future__ import annotations
+
 import argparse
 import uuid
+
 from agent.core import respond
+from agent.trace import TRACES_DIR
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description="Interactive Veldra Incident Response chat")
-    parser.add_argument("--user", required=True, help="Employee ID (e.g., emp_101)")
+    parser.add_argument("--user", required=True, help="Employee ID (e.g., E1071)")
     parser.add_argument("--session", default=None, help="Optional session ID")
     args = parser.parse_args()
 
@@ -16,11 +26,22 @@ def main():
         try:
             text = input("You: ").strip()
         except (EOFError, KeyboardInterrupt):
+            print()
             break
-        if not text or text.lower() in {"exit", "quit"}:
+        if not text:
+            continue
+        if text.lower() in {"exit", "quit"}:
             break
-        reply = respond(session_id, args.user, text)
+        try:
+            reply = respond(session_id, args.user, text)
+        except Exception as exc:
+            print(f"\nError: {exc}\n")
+            continue
         print(f"\nAgent: {reply}\n")
+
+    trace_path = TRACES_DIR / f"{session_id}.json"
+    if trace_path.exists():
+        print(f"Trace saved to: {trace_path}")
 
 
 if __name__ == "__main__":
