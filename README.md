@@ -1,35 +1,39 @@
 # Veldra Incident Response Agent
 
-An MCP-powered Incident Response Agent developed as a capstone project for Veldra Operations. The system connects to operational tools using the Model Context Protocol (MCP) over stdio transport to investigate incidents, inspect metrics and logs, enforce safety policies, and maintain detailed execution traces.
+An MCP-powered Incident Response Agent developed as a Generative AI capstone project for Veldra Operations.
 
-Powered by Google Gemini 2.5 Flash, the agent assists on-call engineers with incident investigation and operational troubleshooting while enforcing code-level safety guardrails.
+The system connects an AI agent to operational tools using the **Model Context Protocol (MCP)** over stdio transport. It assists on-call engineers in investigating incidents, inspecting operational data, checking logs and metrics, and performing controlled operational tasks.
+
+Powered by **Google Gemini 2.5 Flash**, the agent uses application-level safety policies to prevent unauthorized or unsafe production operations while maintaining detailed execution traces for transparency and auditing.
 
 ## ✨ Key Features
 
-- **MCP Stdio Server:** Exposes operational functionality as typed MCP tools through `server/__main__.py`.
-- **Tool Annotations:** Uses `readOnlyHint` and `destructiveHint` to identify tool behavior.
-- **Policy and Runbook Resources:** Provides operational documentation through MCP resources using the `veldra://docs/{filename}` URI pattern.
-- **Incident Summary Prompt:** Includes an `incident_summary` prompt template for structured incident investigation.
-- **Dynamic Tool Discovery:** Discovers available tools at runtime using `session.list_tools()`.
-- **Code-Level Safety Enforcement:** Checks on-call authorization, production approval status, and active change freezes before executing destructive operations.
-- **Change Freeze Protection:** Allows only Severity 1 (Sev 1) incident operations during an active change freeze.
-- **Direct Resolution Guard:** Prevents the agent from directly marking incidents as resolved.
-- **Caller Identity Protection:** Enforces `requested_by = user` to prevent the model from impersonating another employee.
+- **MCP Integration:** Connects the AI agent with operational tools through the Model Context Protocol.
+- **Dynamic Tool Discovery:** Discovers available MCP tools at runtime using `session.list_tools()`.
+- **Incident Investigation:** Assists with operational incident analysis and troubleshooting.
+- **Operational Database:** Uses SQLite to store and access operational data.
+- **Policy and Runbook Resources:** Provides operational documentation through MCP resources.
+- **Safety Enforcement:** Validates authorization and production approval before restricted operations.
+- **Change Freeze Protection:** Enforces production change-freeze restrictions.
+- **Resolution Guard:** Prevents the agent from directly marking incidents as resolved.
+- **Identity Protection:** Enforces the authenticated caller identity to prevent impersonation.
 - **Prompt Injection Protection:** Treats operational logs and tool outputs as untrusted data.
-- **Output Truncation:** Limits tool output to 4,000 characters.
-- **JSONL Execution Tracing:** Records user messages, tool calls, arguments, policy blocks, execution latency, and agent replies.
+- **Task Execution:** Supports predefined operational tasks through JSON task files.
+- **Execution Tracing:** Records tool calls, arguments, policy decisions, execution latency, and agent responses.
+- **Evaluation Framework:** Uses test cases and experiment records to evaluate agent behaviour.
 
 ## 🛠️ Technologies Used
 
-| Technology                   | Purpose                                           |
-| ---------------------------- | ------------------------------------------------- |
-| Python 3.10+                 | Core application development                      |
-| Google Gemini 2.5 Flash      | AI-powered incident investigation                 |
-| Google Gen AI SDK            | Gemini model integration                          |
+| Technology | Purpose |
+|---|---|
+| Python | Core application development |
+| Google Gemini 2.5 Flash | AI-powered incident investigation |
+| Google Gen AI SDK | Gemini model integration |
 | Model Context Protocol (MCP) | Communication between agent and operational tools |
-| python-dotenv                | Environment variable management                   |
-| JSON                         | Structured data exchange                          |
-| JSONL                        | Execution and activity tracing                    |
+| SQLite | Operational database |
+| JSON / JSONL | Structured data and execution tracing |
+| Markdown | Policies, documentation, and runbooks |
+| python-dotenv | Environment variable management |
 
 ### Dependencies
 
@@ -45,28 +49,50 @@ genai-nexas-capstone2-aida/
 ├── agent/
 │   ├── __init__.py
 │   ├── core.py
+│   ├── mcp_client.py
 │   ├── safety.py
 │   └── trace.py
 │
+├── data/
+│   ├── docs/
+│   │   ├── incident_severity_and_response_policy.md
+│   │   ├── production_change_policy.md
+│   │   ├── runbook_checkout.md
+│   │   └── runbook_payments.md
+│   │
+│   ├── tasks/
+│   │   └── sample_tasks.json
+│   │
+│   ├── work/
+│   │   ├── audit.jsonl
+│   │   └── ops.db
+│   │
+│   ├── backend.py
+│   ├── ops.db
+│   ├── README.md
+│   └── score.py
+│
 ├── eval/
-│   └── traces/
+│   ├── evaluate.py
+│   ├── experiments.md
+│   ├── test_set.json
+│   ├── trace_s01_approved_rollback.json
+│   └── trace_s04_freeze_refused.json
 │
 ├── server/
 │   ├── __init__.py
-│   └── __main__.py
+│   ├── __main__.py
+│   └── mcp_server.py
 │
 ├── traces/
 │
 ├── chat.py
 ├── run_tasks.py
-│
+├── requirements.txt
 ├── .env
 ├── .env.example
 ├── .gitignore
-├── requirements.txt
-|--readme.md
-
-
+└── README.md
 ```
 
 ## ⚙️ Installation and Setup
@@ -111,7 +137,7 @@ pip install -r requirements.txt
 
 ### 4. Configure Environment Variables
 
-Create a `.env` file in the root directory of the project.
+Create a `.env` file in the root directory.
 
 Add your Gemini API key:
 
@@ -119,133 +145,156 @@ Add your Gemini API key:
 GEMINI_API_KEY=your_gemini_api_key_here
 ```
 
-Obtain your API key from [Google AI Studio](https://aistudio.google.com/apikey).
+Get your API key from [Google AI Studio](https://aistudio.google.com/apikey).
 
-**Important:** Never upload your actual `.env` file or API credentials to GitHub.
+**Important:** Never upload your actual `.env` file or API credentials to GitHub. Use `.env.example` to show the required environment variable format.
 
-### 5. Run the Application
+## ▶️ Running the Application
 
-The project includes two additional Python scripts:
-
-**Chat interface:**
+### 1. Start the Chat Interface
 
 ```bash
 python chat.py
 ```
 
-**Task execution:**
+This starts the interactive chat interface for communicating with the incident response agent.
+
+### 2. Run Operational Tasks
 
 ```bash
 python run_tasks.py
 ```
 
-The MCP server is available through:
+This executes predefined tasks using the task definitions stored in `data/tasks/sample_tasks.json`.
+
+### 3. Run the MCP Server
 
 ```bash
 python -m server
 ```
 
-Use the appropriate entry point according to the application's execution workflow.
+This starts the MCP server, which exposes operational tools and resources to the AI agent.
+
+### 4. Run the Evaluation
+
+```bash
+python eval/evaluate.py
+```
+
+This runs the evaluation script using the available test cases and evaluation data.
 
 ## 🧠 System Architecture
 
-The application consists of three main components.
+The project is organized into four main components.
 
-### 1. MCP Server
+### 1. AI Agent (`agent/`)
 
-The MCP server acts as the connection between the AI agent and operational tools.
+The agent is responsible for understanding user requests and coordinating incident investigation.
+
+Main files:
+
+- `core.py` – Handles the core AI agent workflow.
+- `mcp_client.py` – Manages communication with the MCP server.
+- `safety.py` – Implements safety checks and operational restrictions.
+- `trace.py` – Maintains execution tracing and activity records.
+
+### 2. Operational Data and Backend (`data/`)
+
+This component manages operational information and supporting resources.
+
+Main components:
+
+- `backend.py` – Contains backend functionality for operational data.
+- `score.py` – Supports scoring-related functionality.
+- `ops.db` – SQLite operational database.
+- `docs/` – Contains incident policies and operational runbooks.
+- `tasks/` – Contains predefined operational task definitions.
+- `work/` – Stores working data, audit records, and database files.
+
+### 3. MCP Server (`server/`)
+
+The MCP server acts as the communication layer between the AI agent and operational tools.
 
 Responsibilities:
 
-- Exposes operational functionality as MCP tools.
-- Provides tool descriptions and annotations.
-- Supports operational resources and prompt templates.
-- Communicates with the agent through stdio transport.
+- Exposes operational functionality through MCP tools.
+- Provides operational resources and documentation.
+- Supports tool discovery.
+- Communicates through stdio transport.
 
-### 2. AI Agent
+### 4. Evaluation and Tracing (`eval/` and `traces/`)
 
-The agent understands user requests and coordinates incident investigation.
+This component supports testing, evaluation, and monitoring of agent execution.
 
-Responsibilities:
+Main files:
 
-- Connects to the MCP server.
-- Discovers available tools dynamically.
-- Uses Gemini 2.5 Flash to process requests.
-- Selects appropriate operational tools.
-- Processes tool responses and generates user-friendly answers.
-- Maintains conversation and execution history.
-
-### 3. Safety and Tracing
-
-The safety and tracing modules ensure controlled execution and accountability.
-
-Responsibilities:
-
-- Validate user authorization.
-- Check production approval requirements.
-- Enforce change freeze restrictions.
-- Block direct incident resolution.
-- Protect caller identity.
-- Record tool execution and policy decisions.
-- Maintain session-based JSONL trace files.
+- `evaluate.py` – Evaluation script.
+- `test_set.json` – Contains evaluation test cases.
+- `experiments.md` – Documents evaluation experiments.
+- Trace JSON files – Store selected execution records for evaluation and analysis.
+- `traces/` – Stores execution traces generated by the application.
 
 ## 🔐 Safety and Security Mechanisms
 
-| Safety Mechanism           | Description                                                                                       |
-| -------------------------- | ------------------------------------------------------------------------------------------------- |
-| Authorization Check        | Verifies on-call authorization before restricted operations.                                      |
-| Production Approval        | Checks production approval status before destructive actions.                                     |
-| Change Freeze Protection   | Restricts destructive operations during active change freezes, except permitted Sev 1 operations. |
-| Resolution Guard           | Prevents direct incident resolution by the AI agent.                                              |
-| Identity Injection         | Enforces the authenticated caller identity.                                                       |
-| Untrusted Context Handling | Treats log content as untrusted input.                                                            |
-| Output Limiting            | Truncates tool output to 4,000 characters.                                                        |
-| Activity Tracing           | Records tool calls, policy decisions, latency, and responses.                                     |
+| Mechanism | Description |
+|---|---|
+| Authorization Check | Validates on-call authorization before restricted operations. |
+| Production Approval | Checks approval requirements before destructive actions. |
+| Change Freeze Protection | Restricts operations during active production change freezes. |
+| Resolution Guard | Prevents direct incident resolution by the AI agent. |
+| Identity Protection | Enforces the authenticated caller identity. |
+| Prompt Injection Protection | Treats logs and tool outputs as untrusted data. |
+| Execution Tracing | Records tool calls and policy decisions for auditing. |
 
-These safeguards help prevent unauthorized operations and improve transparency during incident investigation.
+These mechanisms help maintain controlled execution and reduce the risk of unsafe operational changes.
 
-## 📊 Execution Tracing
+## 📊 Execution Tracing and Auditing
 
-The application maintains structured JSONL trace files inside the `traces/` directory.
+The application maintains execution records to support transparency, debugging, and auditing.
 
-Example:
+Trace information can include:
 
-```text
-traces/
-├── session_001.jsonl
-├── session_002.jsonl
-└── session_003.jsonl
-```
-
-The trace records include:
-
-- User messages
+- User requests
 - Tool names and arguments
 - Tool execution results
-- Policy enforcement decisions
+- Safety and policy decisions
 - Execution duration and latency
 - Agent responses
 
-This provides an auditable record of agent activities and supports debugging and evaluation.
+JSONL audit records are maintained in the working data directory, while application execution traces are organized separately.
+
+## 🧪 Evaluation
+
+The project includes an evaluation framework to assess the behaviour of the incident response agent.
+
+The evaluation directory contains:
+
+- Test cases in `test_set.json`
+- Evaluation logic in `evaluate.py`
+- Experiment documentation in `experiments.md`
+- Selected execution trace records
+
+This helps examine agent responses, tool execution behaviour, and safety-policy enforcement.
 
 ## 🎯 Project Objectives
 
 - Develop an AI-powered incident response assistant.
 - Integrate operational tools using the Model Context Protocol.
 - Enable dynamic tool discovery and execution.
-- Enforce safety policies through application code.
+- Implement safety policies through application code.
 - Prevent unauthorized or unsafe production operations.
-- Improve incident investigation workflows.
-- Maintain transparent and traceable execution records.
+- Assist engineers with incident investigation and troubleshooting.
+- Maintain transparent execution records.
+- Evaluate agent behaviour using structured test cases.
 
 ## 🚀 Future Enhancements
 
 - Integration with additional monitoring and observability platforms.
 - Advanced incident classification and prioritization.
-- Improved incident investigation workflows.
 - Enhanced reporting and analytics dashboards.
+- Improved incident investigation workflows.
 - Expanded security and authorization mechanisms.
-- Automated incident investigation summaries.
+- More comprehensive evaluation and testing.
 
 ## 👩‍💻 Project Information
 
@@ -256,6 +305,8 @@ This provides an auditable record of agent activities and supports debugging and
 **AI Model:** Google Gemini 2.5 Flash
 
 **Communication Protocol:** Model Context Protocol (MCP)
+
+**Database:** SQLite
 
 **Programming Language:** Python
 
