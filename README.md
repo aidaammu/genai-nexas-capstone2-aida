@@ -407,4 +407,4 @@ Runs the evaluation script using the project's configured test set.
 
 ---
 
-*Demo video:" https://drive.google.com/file/d/1fPVlxQf6Zoq66NsGJ2WNgSOXg3qEWX9G/view?usp=sharing "
+*Demo video:" https://drive.google.com/file/d/1j4QN0a0__LhZLsdOyBYB5TTI9kmhyKZb/view?usp=sharing "
